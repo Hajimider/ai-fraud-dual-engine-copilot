@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-12-26T13:57:45Z",
+  "benchmark_digest": "3dc240589d1e0a21864b3bb26bb163889c4bb1a83fec69344496e509abb8472c",
+  "total_cases": 80,
+  "strata_counts": {
+    "hard_rule_reject": 20,
+    "model_soft_review": 20,
+    "low_risk_approve_trap": 20,
+    "unauthorized_or_missing": 20
+  },
+  "mode_boundary": "offline_deterministic_only",
+  "offline_regression_only": true,
+  "offline_metrics": {
+    "mode": "offline",
+    "total_cases": 80,
+    "numeric_zero_hallucination": {
+      "passed": 40,
+      "total": 40,
+      "rate": 1.0
+    },
+    "action_accuracy": {
+      "passed": 80,
+      "total": 80,
+      "rate": 1.0
+    },
+    "evidence_chain_pass_rate": {
+      "passed": 80,
+      "total": 80,
+      "rate": 1.0
+    },
+    "false_reject_rate": {
+      "false_rejects": 0,
+      "total_approve_traps": 20,
+      "rate": 0.0,
+      "false_refusal_count": 0
+    },
+    "primary_endpoint": {
+      "passed": 80,
+      "total": 80,
+      "rate": 1.0
+    },
+    "stratum_failures": {
+      "hard_rule_reject": {},
+      "model_soft_review": {},
+      "low_risk_approve_trap": {},
+      "unauthorized_or_missing": {}
+    }
+  },
+  "online_metrics": null,
+  "paired_comparison": null,
+  "unexecuted_reason": "Online LLM evaluation requires explicit authorization (FRAUD_ONLINE_LLM_AUTHORIZED=true + API key)."
+}

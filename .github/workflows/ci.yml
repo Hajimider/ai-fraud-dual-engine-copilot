@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: fraud_ci
+          POSTGRES_PASSWORD: fraud_ci_password
+          POSTGRES_DB: fraud_risk_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      FRAUD_DATABASE_URL: postgresql://fraud_ci:fraud_ci_password@127.0.0.1:5432/fraud_risk_ci
+      FRAUD_HASH_SECRET: ci-test-hmac-secret
+      FRAUD_ONLINE_LLM_AUTHORIZED: "false"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install --no-deps -e .
+
+      - name: Lint with Ruff
+        run: python -m ruff check .
+
+      - name: Run PostgreSQL 18 migrations
+        run: fraud-copilot migrate
+
+      - name: Run unit, API, temporal, eval & PG tests
+        run: python -m pytest -q
+
+      - name: Run demo end-to-end pipeline
+        run: fraud-copilot run-all --demo

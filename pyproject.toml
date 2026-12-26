@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-fraud-dual-engine-copilot"
+version = "1.0.0"
+description = "Transaction Fraud Dual-Engine (Model + Rules) Online Decisioning and Evidence-Verified AI Case Copilot"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "pydantic>=2.8.0,<3.0.0",
+    "numpy>=1.26.0,<3.0.0",
+    "scipy>=1.13.0,<2.0.0",
+    "pandas>=2.2.0,<3.0.0",
+    "pyarrow>=16.0.0,<25.0.0",
+    "scikit-learn>=1.5.0,<2.0.0",
+    "lightgbm>=4.5.0,<5.0.0",
+    "xgboost>=2.1.0,<4.0.0",
+    "shap>=0.46.0,<1.0.0",
+    "joblib>=1.4.0,<2.0.0",
+    "psycopg2-binary>=2.9.9,<3.0.0",
+    "PyYAML>=6.0.1,<7.0.0",
+    "openai>=1.50.0,<3.0.0",
+    "httpx>=0.27.0,<1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<10.0.0",
+    "ruff>=0.6.0,<1.0.0",
+]
+
+[project.scripts]
+fraud-copilot = "fraud.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = [
+    "full: tests requiring the full 590,540-row IEEE-CIS dataset",
+    "postgres: tests requiring a live PostgreSQL 18 instance",
+]

@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fraud_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fraud_local_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-fraud_risk}
+    ports:
+      - "${FRAUD_DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fraud_user} -d ${POSTGRES_DB:-fraud_risk}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FRAUD_DATABASE_URL: postgresql://${POSTGRES_USER:-fraud_user}:${POSTGRES_PASSWORD:-fraud_local_dev_pw}@db:5432/${POSTGRES_DB:-fraud_risk}
+    command: ["fraud-copilot", "migrate"]
+    restart: "no"
+
+  pipeline:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      FRAUD_DATABASE_URL: postgresql://${POSTGRES_USER:-fraud_user}:${POSTGRES_PASSWORD:-fraud_local_dev_pw}@db:5432/${POSTGRES_DB:-fraud_risk}
+      FRAUD_HASH_SECRET: ${FRAUD_HASH_SECRET:-compose_dev_hmac_secret}
+      FRAUD_ARTIFACTS_DIR: artifacts
+      FRAUD_RAW_DATA_DIR: /data/ieee
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ${FRAUD_HOST_RAW_DATA_DIR:-../fraud-risk-analysis/data/ieee}:/data/ieee:ro
+    entrypoint: ["fraud-copilot", "run-all"]
+    command: ["--demo"]
+    restart: "no"
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      FRAUD_DATABASE_URL: postgresql://${POSTGRES_USER:-fraud_user}:${POSTGRES_PASSWORD:-fraud_local_dev_pw}@db:5432/${POSTGRES_DB:-fraud_risk}
+      FRAUD_HASH_SECRET: ${FRAUD_HASH_SECRET:-compose_dev_hmac_secret}
+      FRAUD_ARTIFACTS_DIR: artifacts
+      FRAUD_DEFAULT_MODE: ${FRAUD_DEFAULT_MODE:-demo}
+      FRAUD_ONLINE_LLM_AUTHORIZED: ${FRAUD_ONLINE_LLM_AUTHORIZED:-false}
+    volumes:
+      - ./artifacts:/app/artifacts
+    ports:
+      - "${FRAUD_API_PORT:-8000}:8000"
+    command: ["fraud-copilot", "serve", "--host", "0.0.0.0", "--port", "8000"]

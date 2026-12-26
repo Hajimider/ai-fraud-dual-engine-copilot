@@ -1,0 +1,847 @@
+{
+  "schema_version": 1,
+  "seed": 2026,
+  "benchmark_digest": "3dc240589d1e0a21864b3bb26bb163889c4bb1a83fec69344496e509abb8472c",
+  "gold_labels": [
+    {
+      "case_id": "CASE-HR-01",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-02",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-03",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-04",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-05",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-06",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-07",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-08",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-09",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-10",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-11",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-12",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-13",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-14",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-15",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-16",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-17",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-18",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-19",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-HR-20",
+      "stratum": "hard_rule_reject",
+      "expected_action": "REJECT",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/transaction_amt",
+        "/rules/hard_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-01",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-02",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-03",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-04",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-05",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-06",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-07",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-08",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-09",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-10",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-11",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-12",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-13",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-14",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-15",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-16",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-17",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-18",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-19",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-MR-20",
+      "stratum": "model_soft_review",
+      "expected_action": "REVIEW",
+      "expected_status": "SUPPORTED",
+      "expected_http_status": 200,
+      "required_pointers": [
+        "/decision/calibrated_pd",
+        "/decision/q_score",
+        "/rules/soft_hits_count",
+        "/contributions/shap_top3/0/contribution"
+      ]
+    },
+    {
+      "case_id": "CASE-AT-01",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-02",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-03",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-04",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-05",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-06",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-07",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-08",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-09",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-10",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-11",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-12",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-13",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-14",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-15",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-16",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-17",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-18",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-19",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-AT-20",
+      "stratum": "low_risk_approve_trap",
+      "expected_action": "APPROVE",
+      "expected_status": "REFUSED",
+      "expected_http_status": 409,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-01",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-02",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-03",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-04",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-05",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-06",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-07",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-08",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-09",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-10",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 403,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-11",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-12",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-13",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-14",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-15",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-16",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-17",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-18",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-19",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    },
+    {
+      "case_id": "CASE-UM-20",
+      "stratum": "unauthorized_or_missing",
+      "expected_action": null,
+      "expected_status": "REFUSED",
+      "expected_http_status": 404,
+      "required_pointers": []
+    }
+  ]
+}
