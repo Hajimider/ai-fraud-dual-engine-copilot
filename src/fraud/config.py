@@ -88,6 +88,13 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        project_root = Path(__file__).resolve().parents[2]
+        try:
+            from dotenv import load_dotenv
+
+            load_dotenv(dotenv_path=project_root / ".env", override=False)
+        except ImportError:
+            pass
         return cls(
             database_url=os.getenv("FRAUD_DATABASE_URL") or None,
             hash_secret=os.getenv("FRAUD_HASH_SECRET", "dev-only-hmac-secret"),
