@@ -6,13 +6,14 @@
 
 模型与规则联合决策 · 严格时序因果回放 · PostgreSQL 18 状态与审计 · RFC 6901 证据核验 AI 研判
 
+[![Live Portal](https://img.shields.io/badge/Live%20Portal-GitHub%20Pages-222222?logo=githubpages&logoColor=white)](https://hajimider.github.io/ai-fraud-dual-engine-copilot/)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
-![ECharts](https://img.shields.io/badge/Apache%20ECharts-5.5.1-AA344D?logo=apacheecharts&logoColor=white)
+[![ECharts](https://img.shields.io/badge/Apache%20ECharts-5.5.1-AA344D?logo=apacheecharts&logoColor=white)](https://hajimider.github.io/ai-fraud-dual-engine-copilot/)
 ![Eval](https://img.shields.io/badge/AI%20Eval-80%2F80%20offline-10B981)
 
-[背景与约束](#背景与约束) · [门户预览](#门户预览) · [全量实验结果](#全量实验结果) · [规则门禁与回测](#规则门禁与回测) · [接口与案件研判](#接口与案件研判) · [快速启动](#快速启动) · [目录结构](#目录结构)
+[在线静态门户](https://hajimider.github.io/ai-fraud-dual-engine-copilot/) · [背景与约束](#背景与约束) · [系统流程图](#系统流程图) · [门户预览](#门户预览) · [全量实验结果](#全量实验结果) · [规则门禁与回测](#规则门禁与回测) · [接口与案件研判](#接口与案件研判) · [快速启动](#快速启动) · [目录结构](#目录结构)
 
 </div>
 
@@ -40,9 +41,31 @@
 
 ---
 
+## 系统流程图
+
+```mermaid
+flowchart LR
+    RAW["IEEE-CIS 交易流<br/>590,540 笔 · 7 个时序块"] --> REPLAY["逐秒因果回放<br/>7 天标签成熟 · 45 维特征"]
+    REPLAY --> MODEL["LightGBM 主模型 + XGBoost<br/>Block 4 Platt 概率校准"]
+    REPLAY --> RULE{"R01–R11 Wilson 95% 门禁<br/>强规则 0 · 软规则 R09"}
+    MODEL --> POLICY["双引擎融合决策<br/>q + 阈值 τ"]
+    RULE --> POLICY
+    POLICY --> PG["PostgreSQL 18<br/>幂等流水与审计快照"]
+    PG --> SCORE["FastAPI 实时评分<br/>POST /v1/risk/score"]
+    PG --> COP["案件研判工具链<br/>RBAC 鉴权 + RFC 6901 核验"]
+    POLICY --> EVAL["80 题封存题库评测<br/>offline 80/80"]
+    SCORE --> PORTAL["Apache ECharts 双模门户<br/>portal/index.html"]
+    COP --> PORTAL
+    EVAL --> PORTAL
+```
+
+---
+
 ## 门户预览
 
-执行 `python scripts/build_portal.py` 会将 `artifacts/portal_snapshot.json` 编译为单文件静态页面 `portal/index.html`（内置 SVG 图标，外部仅引用 Apache ECharts 5.5.1 CDN）。门户启动时探测同源 `GET /healthz`（1500 ms 超时）：在线时自动启用实时评分与案件研判调试台，离线时作为静态交互快照运行。
+在线演示直达：[**https://hajimider.github.io/ai-fraud-dual-engine-copilot/**](https://hajimider.github.io/ai-fraud-dual-engine-copilot/)
+
+执行 `python scripts/build_portal.py` 会将 `artifacts/portal_snapshot.json` 编译为单文件静态页面 `portal/index.html`（内置 SVG 图标，外部仅引用 Apache ECharts 5.5.1 CDN）。门户启动时探测同源 `GET /healthz`（1500 ms 超时）：在线时自动启用实时评分与案件研判调试台，通过 GitHub Pages 或 `file://` 打开时作为静态交互快照运行。
 
 ### 双引擎总览与日容量回测
 
