@@ -17,6 +17,15 @@
 
 </div>
 
+<p align="center">
+  <a href="https://hajimider.github.io/ai-fraud-dual-engine-copilot/">
+    <img src="docs/portal_overview.png" alt="01 · 双引擎总览与日容量回测 — 交易反欺诈双引擎决策与案件研判台" width="100%" />
+  </a>
+</p>
+
+> **01 · 双引擎总览与日容量回测**（点击图片体验[在线静态门户](https://hajimider.github.io/ai-fraud-dual-engine-copilot/)）
+> 顶部 KPI 条集中汇总全量运行口径（`590,540` 笔真实交易、欺诈率 `3.50%`、`182 日 · 7 块`、`盲测 ROC-AUC 0.8243 / 0.8223`、Wilson 门禁 `硬 0 · 软 1 (R09)` 及 10 并发评分 `p95 23.7 ms`）。中部提供可切换指标（Recall / Precision / 拦截金额占比 / FPR）的四档日容量回测柱状图，以及支持按 `0.5% / 1% / 2% / 5%` 与 `净收益 / Δ规则 / Δ模型` 切换的 24 格经济净收益敏感性热力图（1% 预算净收益 `29.5k ~ 76.2k`）。底部给出在线固定阈值 `τ = 0.38394024`（触发复核 `740 / 145,367` 笔，Blind Recall `6.18%` / Precision `42.03%`，四档超限日数 `19 / 3 / 0 / 0` 天）与 Block 0–6 互斥样本分布表。
+
 ---
 
 ## 背景与约束
@@ -43,21 +52,9 @@
 
 ## 系统流程图
 
-```mermaid
-flowchart LR
-    RAW["IEEE-CIS 交易流<br/>590,540 笔 · 7 个时序块"] --> REPLAY["逐秒因果回放<br/>7 天标签成熟 · 45 维特征"]
-    REPLAY --> MODEL["LightGBM 主模型 + XGBoost<br/>Block 4 Platt 概率校准"]
-    REPLAY --> RULE{"R01–R11 Wilson 95% 门禁<br/>强规则 0 · 软规则 R09"}
-    MODEL --> POLICY["双引擎融合决策<br/>q + 阈值 τ"]
-    RULE --> POLICY
-    POLICY --> PG["PostgreSQL 18<br/>幂等流水与审计快照"]
-    PG --> SCORE["FastAPI 实时评分<br/>POST /v1/risk/score"]
-    PG --> COP["案件研判工具链<br/>RBAC 鉴权 + RFC 6901 核验"]
-    POLICY --> EVAL["80 题封存题库评测<br/>offline 80/80"]
-    SCORE --> PORTAL["Apache ECharts 双模门户<br/>portal/index.html"]
-    COP --> PORTAL
-    EVAL --> PORTAL
-```
+<img src="docs/architecture_flow.png" alt="交易反欺诈双引擎决策与证据研判流水线架构图：从 IEEE-CIS 590,540 笔交易、7 天标签成熟与逐秒因果回放，经 R01–R11 Wilson 95% 门禁与 LightGBM/XGBoost Platt 校准融合，写入 PostgreSQL 18 与 FastAPI 实时评分，并联动 80 题封存评测、RBAC 证据链 RFC 6901 研判卡与双模 ECharts 门户" width="100%" />
+
+矢量源文件见 [`docs/architecture_flow.svg`](docs/architecture_flow.svg)。
 
 ---
 
@@ -65,31 +62,31 @@ flowchart LR
 
 在线演示直达：[**https://hajimider.github.io/ai-fraud-dual-engine-copilot/**](https://hajimider.github.io/ai-fraud-dual-engine-copilot/)
 
-执行 `python scripts/build_portal.py` 会将 `artifacts/portal_snapshot.json` 编译为单文件静态页面 `portal/index.html`（内置 SVG 图标，外部仅引用 Apache ECharts 5.5.1 CDN）。门户启动时探测同源 `GET /healthz`（1500 ms 超时）：在线时自动启用实时评分与案件研判调试台，通过 GitHub Pages 或 `file://` 打开时作为静态交互快照运行。
+执行 `python scripts/build_portal.py` 会将 `artifacts/portal_snapshot.json` 编译为单文件静态页面 `portal/index.html`（内置 SVG 图标，外部仅引用 Apache ECharts 5.5.1 CDN）。门户启动时探测同源 `GET /healthz`（1500 ms 超时）：在线时自动启用实时评分与案件研判调试台，通过 GitHub Pages 或 `file://` 打开时作为静态交互快照运行。首页总览（**01 · 双引擎总览与日容量回测**）见页首大图，其余三个核心视图如下：
 
-### 双引擎总览与日容量回测
-
-展示样本规模、时序块、盲测 AUC、Wilson 门禁结果、10 并发压测延迟，以及 Block 5–6 四档日容量对比与 24 格经济净收益敏感性热力图。
-
-![双引擎总览与日容量回测](docs/portal_overview.png)
-
-### 模型对比、校准与 11 条规则门禁
-
-对比 LightGBM 与 XGBoost 盲测排序及校准误差、10 箱等频可靠性曲线，并列出 R01–R11 在 Block 4 策略片上的支持数、精确率与 Wilson 95% 下界。
-
-![模型对比、校准与规则门禁](docs/portal_rules.png)
-
-### 实时评分、SHAP 与 AI 案件研判台
-
-展示 LightGBM 全局 SHAP Top 12 边际贡献、10 并发压测延迟分位、5 个脱敏合成案件研判卡的 RFC 6901 JSON Pointer 证据核验表，以及同源在线 API 调试表单。
-
-![实时评分、SHAP 与 AI 案件研判台](docs/portal_copilot.png)
-
-### 80 题统计驱动 AI 评测
-
-明确标注 `offline_regression_only = true`，区分离线确定性回归结果与尚未授权执行的在线 LLM 对照指标。
-
-![80 题统计驱动 AI 评测](docs/portal_eval.png)
+<table width="100%">
+  <tr>
+    <td>
+      <img src="docs/portal_rules.png" alt="02 · 模型对比、Platt 校准与 R01–R11 Wilson 95% 规则门禁" width="100%" style="height: auto;" />
+      <p><b>02 · 模型对比、校准与规则门禁</b><br />
+      上半区并排对比 LightGBM（主模型）与 XGBoost（对照组）的盲测指标（PR-AUC <code>0.1967</code> vs <code>0.2152</code>、ROC-AUC <code>0.8223</code> vs <code>0.8243</code>、ECE <code>0.0029</code> vs <code>0.0013</code>），并支持在 <code>盲测 Block 5–6</code> 与 <code>校准片 Block 4</code> 间切换 10 箱等频 Platt 可靠性曲线，直观呈现“校准贴线但坚持不按盲测事后换模”的纪律。下半区可视化 R01–R11 在 Block 4 策略片（27,948 笔）上的 Wilson 95% 下界与精确率菱形标记：<code>0.10 / 0.80</code> 双门禁虚线清晰标出三条强规则 R01–R03 全部停用（R01 下界仅 <code>0.0672</code>、R02/R03 支持数不足 30），仅软规则 <code>R09</code>（<code>n=81</code>、命中 <code>16</code>、下界 <code>0.1254</code>、增量覆盖 <code>1.28%</code>）通过并启用，且小样本规则按隐私要求显示 <code>已抑制 (&lt;10)</code>。</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/portal_copilot.png" alt="03 · 全局 SHAP Top 12、10 并发压测与 RFC 6901 案件研判台" width="100%" style="height: auto;" />
+      <p><b>03 · 实时评分、SHAP 与 AI 案件研判台</b><br />
+      上方左图展示 LightGBM 全局 TreeSHAP Top 12 边际贡献（单位 <code>log_odds</code>，可切换 <code>平均绝对贡献</code> / <code>有符号均值</code>，首位特征为 <code>amt_decimal 0.4633</code> 与 <code>card_mature_rate 0.3635</code>）；右图展示 10 并发 · 1,000 笔内存仓储压测分位（<code>645.53 RPS · err 0</code>，画像点查 <code>p95 0.519 ms</code>、全链路评分 <code>p95 23.71 ms</code>，均低于虚线 SLA 目标）。中部提供 5 张明确标注 <code>合成示例 · 非真实交易</code> 的可切换研判卡（覆盖 REJECT、REVIEW、<code>409 NOT_REVIEWABLE</code> 与 <code>403 FORBIDDEN</code> 拒绝路径），当前激活的 <code>SYN-CASE-01</code> 逐行列出 RFC 6901 JSON Pointer（如 <code>/rules/hard_hits_count</code>、<code>/decision/calibrated_pd</code>、<code>/contributions/shap_top3/0/contribution</code>）及 <code>VERIFIED</code> 核验状态。底部保留同源 <code>POST /v1/risk/score</code> 与 <code>POST /v1/copilot/investigate</code> 调试表单，离线快照模式下自动禁用请求按钮并提示 <code>/healthz HTTP 404</code>。</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/portal_eval.png" alt="04 · 80 题统计驱动 AI 评测与离线边界审计" width="100%" style="height: auto;" />
+      <p><b>04 · 80 题统计驱动 AI 评测</b><br />
+      页面顶部以醒目琥珀色横幅声明 <code>offline_regression_only = true</code>，明确未开启 <code>FRAUD_ONLINE_LLM_AUTHORIZED=true</code> 与 API 凭据前不生成占位成绩。四张 KPI 卡与双柱状图完整呈现 4 类封存题集（<code>hard_rule_reject</code> / <code>model_soft_review</code> / <code>low_risk_approve_trap</code> / <code>unauthorized_or_missing</code>，每类 20 题）的离线确定性回归结果：<code>primary_endpoint 80/80</code>、<code>action_accuracy 80/80</code>、<code>numeric_zero_hallucination 40/40</code>、<code>false_reject_rate 0/20</code>（<code>false_refusal_count = 0</code>）。底部契约审计表锁定题库 SHA-256 摘要（<code>3dc240589d1e0a21864b3bb26bb1...</code>），并将 <code>online_metrics</code>、双侧精确 McNemar 检验与 10,000 次分层配对 Bootstrap（<code>seed=2026</code>）如实标为 <code>null（未执行）</code>。</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -238,6 +235,8 @@ python -m pytest -q
 ```text
 ai-fraud-dual-engine-copilot/
 ├── docs/
+│   ├── architecture_flow.svg     # 系统流水线矢量架构图
+│   ├── architecture_flow.png     # 系统流水线高清渲染图（2x DPR）
 │   ├── architecture_spec.md      # 架构、时序与评测契约
 │   └── portal_*.png              # 门户四视图实拍截图
 ├── eval/
