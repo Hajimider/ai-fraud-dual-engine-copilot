@@ -301,10 +301,18 @@ def create_app(
     ) -> CaseInvestigationCard:
         req_start = time.perf_counter()
         request_id = f"req-{uuid.uuid4().hex[:12]}"
+        app.state.last_investigate_meta = {
+            "invoked_llm": False,
+            "request_id_digest": None,
+            "response_model": None,
+            "latency_ms": 0.0,
+        }
 
         # 1. Authenticate FIRST (never touch evidence tools or LLM before authorization)
         auth = _extract_auth_context(authorization, cfg)
         if auth is None or auth["role"] not in {"analyst", "admin"}:
+            lat_ms = round((time.perf_counter() - req_start) * 1000.0, 3)
+            app.state.last_investigate_meta["latency_ms"] = lat_ms
             repo.log_request(
                 request_id=request_id,
                 endpoint="/v1/copilot/investigate",
@@ -313,7 +321,7 @@ def create_app(
                 request_digest=None,
                 http_status=403,
                 outcome="unauthorized",
-                latency_ms=(time.perf_counter() - req_start) * 1000.0,
+                latency_ms=lat_ms,
             )
             raise HTTPException(
                 status_code=403,
@@ -323,6 +331,8 @@ def create_app(
         # 2. Fetch case metadata from read-only view
         case_record = repo.get_case_evidence(req.trace_id)
         if case_record is None:
+            lat_ms = round((time.perf_counter() - req_start) * 1000.0, 3)
+            app.state.last_investigate_meta["latency_ms"] = lat_ms
             repo.log_request(
                 request_id=request_id,
                 endpoint="/v1/copilot/investigate",
@@ -331,7 +341,7 @@ def create_app(
                 request_digest=None,
                 http_status=404,
                 outcome="case_not_found",
-                latency_ms=(time.perf_counter() - req_start) * 1000.0,
+                latency_ms=lat_ms,
             )
             raise HTTPException(
                 status_code=404,
@@ -341,6 +351,8 @@ def create_app(
         # 3. Scope check (prevent cross-tenant / cross-queue case leakage)
         case_scopes = set(case_record.get("allowed_scopes") or ["default"])
         if auth["role"] != "admin" and not (auth["scopes"] & case_scopes):
+            lat_ms = round((time.perf_counter() - req_start) * 1000.0, 3)
+            app.state.last_investigate_meta["latency_ms"] = lat_ms
             repo.log_request(
                 request_id=request_id,
                 endpoint="/v1/copilot/investigate",
@@ -349,7 +361,7 @@ def create_app(
                 request_digest=None,
                 http_status=403,
                 outcome="scope_forbidden",
-                latency_ms=(time.perf_counter() - req_start) * 1000.0,
+                latency_ms=lat_ms,
             )
             raise HTTPException(
                 status_code=403,
@@ -358,6 +370,8 @@ def create_app(
 
         # 4. Reject APPROVE cases with 409 NOT_REVIEWABLE before any tool or LLM invocation
         if case_record["action"] == "APPROVE":
+            lat_ms = round((time.perf_counter() - req_start) * 1000.0, 3)
+            app.state.last_investigate_meta["latency_ms"] = lat_ms
             repo.log_request(
                 request_id=request_id,
                 endpoint="/v1/copilot/investigate",
@@ -366,7 +380,7 @@ def create_app(
                 request_digest=None,
                 http_status=409,
                 outcome="not_reviewable",
-                latency_ms=(time.perf_counter() - req_start) * 1000.0,
+                latency_ms=lat_ms,
             )
             raise HTTPException(
                 status_code=409,
@@ -380,6 +394,13 @@ def create_app(
             mode=req.mode,
             llm_client=app.state.llm_client,
         )
+        lat_ms = round((time.perf_counter() - req_start) * 1000.0, 3)
+        app.state.last_investigate_meta = {
+            "invoked_llm": bool(meta.get("invoked_llm", False)),
+            "request_id_digest": meta.get("request_id_digest"),
+            "response_model": meta.get("response_model"),
+            "latency_ms": lat_ms,
+        }
         repo.log_request(
             request_id=request_id,
             endpoint="/v1/copilot/investigate",
@@ -388,7 +409,7 @@ def create_app(
             request_digest=case_record["evidence_digest"],
             http_status=200,
             outcome=f"investigated:{ver.card.status}:{meta.get('failure_reason') or 'ok'}",
-            latency_ms=(time.perf_counter() - req_start) * 1000.0,
+            latency_ms=lat_ms,
         )
         return ver.card
 

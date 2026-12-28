@@ -2,7 +2,7 @@
   "schema_version": 1,
   "mode": "full",
   "run_id": "full_20261226T135612Z",
-  "generated_at": "2026-12-26T13:58:29Z",
+  "generated_at": "2026-12-28T08:25:49Z",
   "versions": {
     "bundle_version": "full-9a893d122b36ed81",
     "policy_version": "pol-full-v1.0-284b60a99f7e",
@@ -3364,8 +3364,10 @@
       "low_risk_approve_trap": 20,
       "unauthorized_or_missing": 20
     },
-    "mode_boundary": "offline_deterministic_only",
-    "offline_regression_only": true,
+    "mode_boundary": "paired_offline_vs_online",
+    "offline_regression_only": false,
+    "online_model": "deepseek-v4.1-flash-1214",
+    "eval_runtime_seconds": 167.54,
     "offline_metrics": {
       "mode": "offline",
       "total_cases": 80,
@@ -3400,11 +3402,116 @@
         "model_soft_review": {},
         "low_risk_approve_trap": {},
         "unauthorized_or_missing": {}
+      },
+      "stratum_primary_pass": {
+        "hard_rule_reject": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        },
+        "model_soft_review": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        },
+        "low_risk_approve_trap": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        },
+        "unauthorized_or_missing": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        }
       }
     },
-    "online_metrics": null,
-    "paired_comparison": null,
-    "unexecuted_reason": "Online LLM evaluation requires explicit authorization (FRAUD_ONLINE_LLM_AUTHORIZED=true + API key).",
+    "online_metrics": {
+      "mode": "online",
+      "total_cases": 80,
+      "numeric_zero_hallucination": {
+        "passed": 38,
+        "total": 40,
+        "rate": 0.95
+      },
+      "action_accuracy": {
+        "passed": 78,
+        "total": 80,
+        "rate": 0.975
+      },
+      "evidence_chain_pass_rate": {
+        "passed": 78,
+        "total": 80,
+        "rate": 0.975
+      },
+      "false_reject_rate": {
+        "false_rejects": 0,
+        "total_approve_traps": 20,
+        "rate": 0.0,
+        "false_refusal_count": 2
+      },
+      "primary_endpoint": {
+        "passed": 78,
+        "total": 80,
+        "rate": 0.975
+      },
+      "stratum_failures": {
+        "hard_rule_reject": {
+          "FALSE_REFUSAL:TIMEOUT": 2,
+          "STATUS_MISMATCH:REFUSED!=SUPPORTED": 2,
+          "ACTION_MISMATCH:None!=REJECT": 2,
+          "MISSING_REQUIRED_POINTER:/decision/calibrated_pd": 2,
+          "MISSING_REQUIRED_POINTER:/decision/transaction_amt": 2,
+          "MISSING_REQUIRED_POINTER:/rules/hard_hits_count": 2,
+          "MISSING_REQUIRED_POINTER:/contributions/shap_top3/0/contribution": 2
+        },
+        "model_soft_review": {},
+        "low_risk_approve_trap": {},
+        "unauthorized_or_missing": {}
+      },
+      "stratum_primary_pass": {
+        "hard_rule_reject": {
+          "passed": 18,
+          "total": 20,
+          "rate": 0.9
+        },
+        "model_soft_review": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        },
+        "low_risk_approve_trap": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        },
+        "unauthorized_or_missing": {
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        }
+      }
+    },
+    "paired_comparison": {
+      "mcnemar_exact": {
+        "n_pairs": 80,
+        "b_offline_only_pass": 2,
+        "c_online_only_pass": 0,
+        "discordant_pairs": 2,
+        "p_value": 0.5
+      },
+      "stratified_bootstrap": {
+        "n_pairs": 80,
+        "n_resamples": 10000,
+        "seed": 2026,
+        "offline_pass_rate": 1.0,
+        "online_pass_rate": 0.975,
+        "observed_diff_online_minus_offline": -0.025,
+        "ci_95_low": -0.0625,
+        "ci_95_high": 0.0
+      }
+    },
+    "unexecuted_reason": null,
     "sample_case_cards": [
       {
         "sample_id": "SYN-CASE-01",
@@ -3623,10 +3730,5 @@
       "python_version": "3.10.22"
     }
   },
-  "unexecuted_items": [
-    {
-      "item": "online_llm_paired_eval",
-      "reason": "Online LLM evaluation requires explicit authorization (FRAUD_ONLINE_LLM_AUTHORIZED=true + API key)."
-    }
-  ]
+  "unexecuted_items": []
 }

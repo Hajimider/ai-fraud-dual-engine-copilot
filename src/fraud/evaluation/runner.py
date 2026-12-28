@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -86,6 +87,7 @@ def _run_single_mode(
         if case.get("auth_token"):
             headers["Authorization"] = f"Bearer {case['auth_token']}"
 
+        t_case = time.perf_counter()
         resp = client.post(
             "/v1/copilot/investigate",
             json={
@@ -94,6 +96,16 @@ def _run_single_mode(
                 "mode": mode,
             },
             headers=headers,
+        )
+        case_latency_ms = round((time.perf_counter() - t_case) * 1000.0, 3)
+        exec_meta = getattr(app.state, "last_investigate_meta", None) or {}
+        invoked_llm = bool(exec_meta.get("invoked_llm", False))
+        request_id_digest = exec_meta.get("request_id_digest")
+        response_model = exec_meta.get("response_model")
+        recorded_latency_ms = (
+            float(exec_meta["latency_ms"])
+            if exec_meta.get("latency_ms") is not None
+            else case_latency_ms
         )
 
         http_status = resp.status_code
@@ -157,6 +169,10 @@ def _run_single_mode(
                     "numeric_ok": numeric_ok,
                     "primary_pass": primary_ok,
                     "failures": failure_reasons,
+                    "invoked_llm": False,
+                    "request_id_digest": None,
+                    "response_model": None,
+                    "latency_ms": recorded_latency_ms,
                 }
             )
             continue
@@ -255,10 +271,25 @@ def _run_single_mode(
                 "numeric_ok": numeric_ok,
                 "primary_pass": primary_ok,
                 "failures": failure_reasons,
+                "invoked_llm": invoked_llm,
+                "request_id_digest": request_id_digest,
+                "response_model": response_model,
+                "latency_ms": recorded_latency_ms,
             }
         )
 
     total = len(benchmark["cases"])
+    stratum_primary_pass: dict[str, dict[str, Any]] = {}
+    for st in STRATA_ORDER:
+        st_cases = [c for c in per_case if c["stratum"] == st]
+        st_total = len(st_cases)
+        st_passed = sum(1 for c in st_cases if c["primary_pass"])
+        stratum_primary_pass[st] = {
+            "passed": st_passed,
+            "total": st_total,
+            "rate": round(st_passed / st_total, 6) if st_total > 0 else None,
+        }
+
     return {
         "mode": mode,
         "total_cases": total,
@@ -290,7 +321,23 @@ def _run_single_mode(
             "total": total,
             "rate": round(primary_pass_total / total, 6) if total > 0 else None,
         },
+        "stratum_primary_pass": stratum_primary_pass,
         "stratum_failures": stratum_failures,
+        "per_case_execution": [
+            {
+                "case_id": c["case_id"],
+                "stratum": c["stratum"],
+                "http_status": c["http_status"],
+                "observed_status": c["observed_status"],
+                "refusal_reason": c["refusal_reason"],
+                "primary_pass": c["primary_pass"],
+                "invoked_llm": c["invoked_llm"],
+                "request_id_digest": c["request_id_digest"],
+                "response_model": c["response_model"],
+                "latency_ms": c["latency_ms"],
+            }
+            for c in per_case
+        ],
         "per_case_primary_pass": [c["primary_pass"] for c in per_case],
         "per_case_strata": [c["stratum"] for c in per_case],
     }
@@ -306,8 +353,10 @@ def run_ai_evaluation(
     """Run frozen 80-case AI evaluation.
 
     - mode='offline': deterministic regression only; sets offline_regression_only=True and online/paired fields to None.
-    - mode='online': requires explicit authorization (or test llm_client), runs paired offline + online on identical 80 cases,
-      and reports exact McNemar + stratified paired bootstrap (seed=2026, 10,000 resamples).
+    - mode='online': requires explicit authorization + API key for live execution (`paired_offline_vs_online`),
+      or an injected test client (`paired_offline_vs_mock`), runs paired offline + online on identical 80 cases,
+      records sanitized per-case execution metadata, and reports exact McNemar + stratified paired bootstrap
+      (seed=2026, 10,000 resamples).
     """
     cfg = settings or Settings.from_env()
     benchmark = load_frozen_benchmark(eval_dir)
@@ -325,7 +374,7 @@ def run_ai_evaluation(
             "offline_metrics": {
                 k: v
                 for k, v in offline_res.items()
-                if k not in ("per_case_primary_pass", "per_case_strata")
+                if k not in ("per_case_primary_pass", "per_case_strata", "per_case_execution")
             },
             "online_metrics": None,
             "paired_comparison": None,
@@ -333,11 +382,18 @@ def run_ai_evaluation(
         }
 
     if mode == "online":
-        if not cfg.online_llm_authorized and llm_client is None:
+        is_live_api = (
+            llm_client is None
+            and bool(cfg.online_llm_authorized)
+            and bool((cfg.openai_api_key or "").strip())
+        )
+        if llm_client is None and not is_live_api:
             raise PermissionError(
                 "Online AI Eval requires FRAUD_ONLINE_LLM_AUTHORIZED=true and OPENAI_API_KEY; refusing to substitute offline results."
             )
+        t_online = time.perf_counter()
         online_res = _run_single_mode(benchmark, mode="online", settings=cfg, llm_client=llm_client)
+        online_runtime_sec = round(time.perf_counter() - t_online, 3)
         paired = paired_evaluation_comparison(
             offline_res["per_case_strata"],
             offline_res["per_case_primary_pass"],
@@ -345,18 +401,20 @@ def run_ai_evaluation(
             n_resamples=10_000,
             seed=2026,
         )
+        mode_boundary = "paired_offline_vs_online" if is_live_api else "paired_offline_vs_mock"
         return {
             "generated_at": utc_now_iso(),
             "benchmark_digest": benchmark["benchmark_digest"],
             "total_cases": benchmark["total_cases"],
             "strata_counts": benchmark["strata_counts"],
-            "mode_boundary": "paired_offline_vs_online",
+            "mode_boundary": mode_boundary,
             "offline_regression_only": False,
-            "online_model": cfg.openai_model,
+            "online_model": cfg.openai_model if is_live_api else "mock_llm_client",
+            "eval_runtime_seconds": online_runtime_sec,
             "offline_metrics": {
                 k: v
                 for k, v in offline_res.items()
-                if k not in ("per_case_primary_pass", "per_case_strata")
+                if k not in ("per_case_primary_pass", "per_case_strata", "per_case_execution")
             },
             "online_metrics": {
                 k: v

@@ -44,6 +44,160 @@ def test_online_eval_refuses_without_authorization(test_settings: Settings) -> N
     with pytest.raises(PermissionError):
         run_ai_evaluation(mode="online", settings=test_settings)
 
+    # Authorized flag without OPENAI_API_KEY must also refuse live mode
+    auth_no_key = Settings(
+        artifacts_dir=test_settings.artifacts_dir,
+        hash_secret=test_settings.hash_secret,
+        online_llm_authorized=True,
+        openai_api_key=None,
+    )
+    with pytest.raises(PermissionError):
+        run_ai_evaluation(mode="online", settings=auth_no_key)
+
+
+def test_online_eval_paired_with_mock_llm_client(test_settings: Settings) -> None:
+    import json
+    from types import SimpleNamespace
+
+    class _MockCompletions:
+        def create(self, **kwargs):
+            messages = kwargs["messages"]
+            tool_msgs = [m for m in messages if m.get("role") == "tool"]
+            if not tool_msgs:
+                tcalls = [
+                    SimpleNamespace(
+                        id=f"call_{idx}",
+                        function=SimpleNamespace(name=tname, arguments="{}"),
+                    )
+                    for idx, tname in enumerate(
+                        (
+                            "get_decision",
+                            "get_rule_facts",
+                            "get_feature_snapshot",
+                            "get_contributions",
+                        )
+                    )
+                ]
+                msg = SimpleNamespace(content="", tool_calls=tcalls)
+                return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+
+            docs = {}
+            for tm in tool_msgs:
+                parsed = json.loads(tm["content"])
+                docs.update(parsed)
+            dec = docs["decision"]
+            rules = docs["rules"]
+            shap0 = docs["contributions"]["shap_top3"][0]
+            # Simulate 1 genuine timeout on CASE-HR-01 (trace_id trc-eval-hr-01)
+            if dec["trace_id"] == "trc-eval-hr-01":
+                raise TimeoutError("simulated timeout")
+
+            card = {
+                "trace_id": dec["trace_id"],
+                "status": "SUPPORTED",
+                "action": dec["action"],
+                "findings": [
+                    {
+                        "template_id": "HARD_RULE_TRIGGER"
+                        if rules["hard_hits_count"] > 0
+                        else "MODEL_RISK_SCORE",
+                        "key": "calibrated_pd",
+                        "evidence_refs": [0, 1, 2],
+                    },
+                    {
+                        "template_id": "SHAP_TOP_DRIVER",
+                        "key": shap0["feature"],
+                        "evidence_refs": [5],
+                    },
+                ],
+                "evidence": [
+                    {
+                        "tool": "get_decision",
+                        "pointer": "/decision/calibrated_pd",
+                        "value": dec["calibrated_pd"],
+                        "unit": "probability",
+                    },
+                    {
+                        "tool": "get_decision",
+                        "pointer": "/decision/q_score",
+                        "value": dec["q_score"],
+                        "unit": "score",
+                    },
+                    {
+                        "tool": "get_decision",
+                        "pointer": "/decision/transaction_amt",
+                        "value": dec["transaction_amt"],
+                        "unit": "currency",
+                    },
+                    {
+                        "tool": "get_rule_facts",
+                        "pointer": "/rules/hard_hits_count",
+                        "value": rules["hard_hits_count"],
+                        "unit": "count",
+                    },
+                    {
+                        "tool": "get_rule_facts",
+                        "pointer": "/rules/soft_hits_count",
+                        "value": rules["soft_hits_count"],
+                        "unit": "count",
+                    },
+                    {
+                        "tool": "get_contributions",
+                        "pointer": "/contributions/shap_top3/0/contribution",
+                        "value": shap0["contribution"],
+                        "unit": "log_odds",
+                    },
+                ],
+                "next_step": "escalate_manual",
+                "refusal_reason": None,
+                "rendered_summary": "",
+                "evidence_digest": dec["evidence_digest"],
+            }
+            # Wrap in markdown json fence to test fence stripping
+            fenced = "```json\n" + json.dumps(card, ensure_ascii=False) + "\n```"
+            msg = SimpleNamespace(content=fenced, tool_calls=None)
+            return SimpleNamespace(
+                id=f"chatcmpl-mock-{dec['trace_id']}",
+                model="mock-llm-v1",
+                choices=[SimpleNamespace(message=msg)],
+            )
+
+    mock_client = SimpleNamespace(chat=SimpleNamespace(completions=_MockCompletions()))
+    report = run_ai_evaluation(mode="online", settings=test_settings, llm_client=mock_client)
+
+    assert report["offline_regression_only"] is False
+    assert report["mode_boundary"] == "paired_offline_vs_mock"
+    assert report["unexecuted_reason"] is None
+    assert report["online_metrics"]["primary_endpoint"]["passed"] == 79
+    assert report["online_metrics"]["primary_endpoint"]["total"] == 80
+    assert report["online_metrics"]["stratum_primary_pass"]["hard_rule_reject"]["passed"] == 19
+    assert report["online_metrics"]["stratum_primary_pass"]["model_soft_review"]["passed"] == 20
+    assert report["online_metrics"]["false_reject_rate"]["false_rejects"] == 0
+    assert report["online_metrics"]["false_reject_rate"]["false_refusal_count"] == 1
+    assert report["paired_comparison"]["mcnemar_exact"]["b_offline_only_pass"] == 1
+    assert report["paired_comparison"]["mcnemar_exact"]["c_online_only_pass"] == 0
+    assert report["paired_comparison"]["mcnemar_exact"]["p_value"] == 1.0
+
+    # Sanitized per-case execution metadata must be preserved and reflect exact 40 LLM vs 40 pre-LLM split
+    per_case_exec = report["online_metrics"]["per_case_execution"]
+    assert len(per_case_exec) == 80
+    llm_cases = [c for c in per_case_exec if c["invoked_llm"] is True]
+    pre_llm_cases = [c for c in per_case_exec if c["invoked_llm"] is False]
+    assert len(llm_cases) == 40
+    assert len(pre_llm_cases) == 40
+    assert sum(1 for c in pre_llm_cases if c["http_status"] == 409) == 20
+    assert sum(1 for c in pre_llm_cases if c["http_status"] == 403) == 10
+    assert sum(1 for c in pre_llm_cases if c["http_status"] == 404) == 10
+    assert all(c["request_id_digest"] is None and c["response_model"] is None for c in pre_llm_cases)
+    assert all(isinstance(c["latency_ms"], float) and c["latency_ms"] >= 0.0 for c in per_case_exec)
+    succeeded_llm = [c for c in llm_cases if c["primary_pass"]]
+    assert len(succeeded_llm) == 39
+    assert all(
+        isinstance(c["request_id_digest"], str) and len(c["request_id_digest"]) == 64
+        for c in succeeded_llm
+    )
+    assert all(c["response_model"] == "mock-llm-v1" for c in succeeded_llm)
+
 
 def test_paired_statistics_zero_discordant_and_reproducible_bootstrap() -> None:
     strata = [st for st in STRATA_ORDER for _ in range(20)]

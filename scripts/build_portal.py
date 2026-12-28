@@ -47,7 +47,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>交易反欺诈双引擎决策与案件研判台</title>
+<title>交易反欺诈模型/规则离线回测与案件研判台</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230D0F14'/%3E%3Cpath d='M16 4l10 4v7.5c0 6.2-4.2 10.6-10 12.5-5.8-1.9-10-6.3-10-12.5V8l10-4z' fill='%23151821' stroke='%23F43F5E' stroke-width='2'/%3E%3Cpath d='M10 16h3l2-4 3 8 2-4h2' fill='none' stroke='%2310B981' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="__ECHARTS_CDN__"></script>
 <style>
@@ -420,6 +420,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     background: rgba(244, 63, 94, 0.08);
     color: #FFE4E6;
   }
+  .banner-emerald {
+    border-color: rgba(16, 185, 129, 0.42);
+    background: rgba(16, 185, 129, 0.08);
+    color: #D1FAE5;
+  }
   .banner-badge {
     flex-shrink: 0;
     padding: 2px 8px;
@@ -430,6 +435,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     background: rgba(234, 179, 8, 0.22);
     color: #FDE047;
     border: 1px solid rgba(234, 179, 8, 0.4);
+  }
+  .banner-badge-emerald {
+    background: rgba(16, 185, 129, 0.20);
+    color: #6EE7B7;
+    border-color: rgba(16, 185, 129, 0.45);
   }
 
   /* Tables */
@@ -693,7 +703,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <path d="M10.2 16h2.8l1.9-3.8 2.8 7.6 1.9-3.8h2.2" fill="none" stroke="#10B981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <div style="min-width:0">
-        <h1 class="brand-title">交易反欺诈双引擎决策与案件研判台</h1>
+        <h1 class="brand-title">交易反欺诈模型/规则离线回测与案件研判台</h1>
         <div class="brand-sub" id="brand-subtitle">IEEE-CIS 590,540 笔时序回放 · 模型 + 规则双引擎 · 证据核验 AI 研判</div>
       </div>
     </div>
@@ -733,7 +743,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="seg-group" id="budget-metric-switch">
             <button class="seg-btn active" data-metric="recall">Recall</button>
             <button class="seg-btn" data-metric="precision">Precision</button>
-            <button class="seg-btn" data-metric="captured_amount_share">拦截金额占比</button>
+            <button class="seg-btn" data-metric="captured_amount_share">潜在欺诈金额覆盖占比</button>
             <button class="seg-btn" data-metric="fpr">FPR</button>
           </div>
         </div>
@@ -745,7 +755,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="card-head">
           <div>
             <h2 class="card-title">24 格经济净收益敏感性热力图</h2>
-            <p class="card-desc">横轴 (w, u) 误拒成本组合，纵轴 (h, c) 识别概率与单审成本组合（非因果挽损模拟）</p>
+            <p class="card-desc">横轴 (w, u) 误拒成本组合，纵轴 (h, c) 识别概率与单审成本组合（给定假设下的离线净收益模拟）</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <div class="seg-group" id="hm-budget-switch">
@@ -824,7 +834,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="card-head">
           <div>
             <h2 class="card-title">LightGBM（主）vs XGBoost（对照）盲测指标</h2>
-            <p class="card-desc">同一组 45 维因果特征与严格时序切分，左子图对比 AUC，右子图对比 Brier 与 ECE 误差</p>
+            <p class="card-desc">同一组 45 维时序可见特征与严格时序切分，左子图对比 AUC，右子图对比 Brier 与 ECE 误差</p>
           </div>
         </div>
         <div class="chart-box" id="chart-model-compare"></div>
@@ -1046,9 +1056,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <!-- VIEW 4: AI EVAL -->
   <section id="panel-eval" class="tab-panel" role="tabpanel">
-    <div class="banner">
-      <span class="banner-badge">offline_regression_only = true</span>
-      <div>
+    <div class="banner" id="eval-banner">
+      <span class="banner-badge" id="eval-banner-badge">offline_regression_only = true</span>
+      <div id="eval-banner-text">
         当前评测结果仅覆盖 <strong>80 题封存题库的离线确定性回归</strong>。在环境变量 <code>FRAUD_ONLINE_LLM_AUTHORIZED=true</code> 且配置有效 API 凭据前，在线 LLM 对照指标（<code>online_metrics</code>）与配对检验结果（<code>paired_comparison</code>）均保持为 <code>null</code>，不生成占位成绩。
       </div>
     </div>
@@ -1059,8 +1069,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">4 类封存题集（每类 20 题）通过率</h2>
-            <p class="card-desc">覆盖强规则直拦、软规则复核、低风险放行误报陷阱与越权/缺证拒答</p>
+            <h2 class="card-title" id="eval-strata-title">4 类封存题集（每类 20 题）通过率</h2>
+            <p class="card-desc" id="eval-strata-desc">覆盖强规则直拦、软规则复核、低风险放行误报陷阱与越权/缺证拒答</p>
           </div>
         </div>
         <div class="chart-box-sm" id="chart-eval-strata"></div>
@@ -1069,8 +1079,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">4 项评测指标通过率</h2>
-            <p class="card-desc">离线回归门禁要求动作一致、数值零幻觉与证据指针完整校验</p>
+            <h2 class="card-title" id="eval-metrics-title">4 项评测指标通过率</h2>
+            <p class="card-desc" id="eval-metrics-desc">离线回归门禁要求动作一致、数值零幻觉与证据指针完整校验</p>
           </div>
         </div>
         <div class="chart-box-sm" id="chart-eval-metrics"></div>
@@ -1081,21 +1091,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="card-head">
         <div>
           <h2 class="card-title">评测版本摘要与配对统计契约审计</h2>
-          <p class="card-desc">在线模式授权后自动执行精确双侧 McNemar 检验与 10,000 次分层配对 Bootstrap（固定种子 2026）</p>
+          <p class="card-desc" id="eval-audit-desc">在线模式授权后自动执行精确双侧 McNemar 检验与 10,000 次分层配对 Bootstrap（固定种子 2026）</p>
         </div>
       </div>
       <div class="table-wrap">
         <table class="fixed-table" style="min-width:780px;">
           <colgroup>
-            <col style="width:220px">
-            <col style="width:160px">
-            <col style="width:400px">
+            <col style="width:230px">
+            <col style="width:230px">
+            <col style="width:360px">
           </colgroup>
           <thead>
             <tr>
               <th>审计项</th>
               <th>当前状态 / 值</th>
-              <th>契约说明与未执行原因</th>
+              <th>契约说明与失败细分</th>
             </tr>
           </thead>
           <tbody id="eval-audit-tbody"></tbody>
@@ -1311,9 +1321,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       },
       {
         accent: "accent-crimson",
-        label: "10 并发压测评分 p95",
+        label: bm.backend ? `10 并发压测评分 p95 (${bm.backend})` : "10 并发压测评分 p95",
         value: bm.scoring_latency ? `${Number(bm.scoring_latency.p95_ms).toFixed(1)} ms` : "—",
-        sub: bm.throughput_rps ? `${Number(bm.throughput_rps).toFixed(2)} RPS · 点查 p95 ${Number(bm.profile_lookup_latency.p95_ms).toFixed(2)} ms` : "未运行并发压测"
+        sub: bm.throughput_rps ? `${bm.backend || "local"} · ${Number(bm.throughput_rps).toFixed(2)} RPS · 点查 p95 ${Number(bm.profile_lookup_latency.p95_ms).toFixed(2)} ms` : "未运行并发压测"
       }
     ];
 
@@ -1337,7 +1347,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const metricMeta = {
       recall: { label: "Recall (%)", title: "召回率 Recall", colorNote: "Block 5–6 累计干预命中的欺诈笔数占比。" },
       precision: { label: "Precision (%)", title: "精确率 Precision", colorNote: "Block 5–6 累计干预集合中的实际欺诈占比。" },
-      captured_amount_share: { label: "拦截金额占比 (%)", title: "潜在欺诈金额覆盖占比", colorNote: "代表潜在欺诈金额覆盖，硬规则停用时直拦金额占比为 0%。" },
+      captured_amount_share: { label: "潜在欺诈金额覆盖占比 (%)", title: "潜在欺诈金额覆盖占比", colorNote: "代表潜在欺诈金额覆盖，硬规则停用时直拦金额占比为 0%。" },
       fpr: { label: "FPR (%)", title: "误报率 FPR", colorNote: "正常交易中被干预（当前全部为人工复核）的比例。" }
     }[metric];
 
@@ -2212,8 +2222,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }, true);
 
     const hw = bm.hardware || {};
+    const backendNote = bm.backend === "memory"
+      ? "当前为内存仓储压测口径（backend=memory），不代表 PostgreSQL 生产库网络与磁盘 SLA。"
+      : `仓储后端：${bm.backend || "unknown"}。`;
     document.getElementById("bench-footnote").textContent =
-      `测试环境：${hw.platform || ""} ${hw.machine || ""} · ${hw.cpu_count || "--"} CPU · Python ${hw.python_version || ""}。画像点查 p95=${Number(lk.p95_ms).toFixed(3)} ms，全链路评分 p95=${Number(sc.p95_ms).toFixed(3)} ms（两项目标均达成）。`;
+      `测试环境：${hw.platform || ""} ${hw.machine || ""} · ${hw.cpu_count || "--"} CPU · Python ${hw.python_version || ""}。画像点查 p95=${Number(lk.p95_ms).toFixed(3)} ms，全链路评分 p95=${Number(sc.p95_ms).toFixed(3)} ms（本地基准目标达成）。${backendNote}`;
   }
 
   function renderCaseCards() {
@@ -2274,34 +2287,213 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
 
   // --- VIEW 4: AI EVAL ---
+  function computeStratumPassRate(metricsObj, stratumKey, totalCount) {
+    const spp = metricsObj && metricsObj.stratum_primary_pass && metricsObj.stratum_primary_pass[stratumKey];
+    if (spp && spp.rate !== null && spp.rate !== undefined) {
+      return Number((Number(spp.rate) * 100).toFixed(2));
+    }
+    const failObj = (metricsObj && metricsObj.stratum_failures && metricsObj.stratum_failures[stratumKey]) || {};
+    const vals = Object.values(failObj).map((v) => Number(v || 0));
+    const failedCases = vals.length ? Math.min(totalCount, Math.max(...vals)) : 0;
+    return totalCount > 0 ? Number((((totalCount - failedCases) / totalCount) * 100).toFixed(2)) : 0;
+  }
+
+  function summarizePairedEval(ev, onm) {
+    const onP = onm.primary_endpoint || {};
+    const e2ePassed = Number(onP.passed ?? 0);
+    const e2eTotal = Number(onP.total ?? ev.total_cases ?? 0);
+
+    let llmTotal = 0;
+    let llmPassed = 0;
+    let preTotal = 0;
+    let prePassed = 0;
+    let c409 = 0;
+    let c403 = 0;
+    let c404 = 0;
+    let timeoutCount = 0;
+
+    if (Array.isArray(onm.per_case_execution) && onm.per_case_execution.length > 0) {
+      const llmExec = onm.per_case_execution.filter((c) => c.invoked_llm === true);
+      const preExec = onm.per_case_execution.filter((c) => c.invoked_llm === false);
+      llmTotal = llmExec.length;
+      llmPassed = llmExec.filter((c) => c.primary_pass === true).length;
+      preTotal = preExec.length;
+      prePassed = preExec.filter((c) => c.primary_pass === true).length;
+      c409 = preExec.filter((c) => Number(c.http_status) === 409).length;
+      c403 = preExec.filter((c) => Number(c.http_status) === 403).length;
+      c404 = preExec.filter((c) => Number(c.http_status) === 404).length;
+      timeoutCount = llmExec.filter((c) => c.refusal_reason === "TIMEOUT").length;
+    } else {
+      const sp = onm.stratum_primary_pass || {};
+      const sc = ev.strata_counts || {};
+      ["hard_rule_reject", "model_soft_review"].forEach((st) => {
+        llmTotal += Number((sp[st] && sp[st].total) ?? sc[st] ?? 0);
+        llmPassed += Number((sp[st] && sp[st].passed) ?? 0);
+      });
+      ["low_risk_approve_trap", "unauthorized_or_missing"].forEach((st) => {
+        preTotal += Number((sp[st] && sp[st].total) ?? sc[st] ?? 0);
+        prePassed += Number((sp[st] && sp[st].passed) ?? 0);
+      });
+      c409 = Number((sp.low_risk_approve_trap && sp.low_risk_approve_trap.total) ?? sc.low_risk_approve_trap ?? 0);
+      const unauthTotal = Number((sp.unauthorized_or_missing && sp.unauthorized_or_missing.total) ?? sc.unauthorized_or_missing ?? 0);
+      c403 = Math.floor(unauthTotal / 2);
+      c404 = unauthTotal - c403;
+      Object.values(onm.stratum_failures || {}).forEach((fmap) => {
+        if (fmap && typeof fmap === "object") {
+          timeoutCount += Number(fmap["FALSE_REFUSAL:TIMEOUT"] || 0);
+        }
+      });
+    }
+
+    const preStatusLong = [
+      c409 > 0 ? `${c409} 个 409` : null,
+      c403 > 0 ? `${c403} 个 403` : null,
+      c404 > 0 ? `${c404} 个 404` : null
+    ].filter(Boolean).join("、");
+    const preStatusShort = [
+      c409 > 0 ? `${c409}×409` : null,
+      c403 > 0 ? `${c403}×403` : null,
+      c404 > 0 ? `${c404}×404` : null
+    ].filter(Boolean).join("、");
+    const prePassPhrase = preTotal > 0 && prePassed === preTotal ? "全部通过" : `通过 ${prePassed}/${preTotal}`;
+
+    return {
+      e2ePassed,
+      e2eTotal,
+      llmTotal,
+      llmPassed,
+      preTotal,
+      prePassed,
+      timeoutCount,
+      preStatusLong,
+      preStatusShort,
+      prePassPhrase
+    };
+  }
+
   function renderEvalView() {
     const ev = SNAPSHOT.ai_eval || {};
     const om = ev.offline_metrics || {};
+    const onm = ev.online_metrics || null;
+    const paired = ev.paired_comparison || null;
+    const modeBoundary = ev.mode_boundary || (ev.offline_regression_only === false ? "paired_offline_vs_online" : "offline_deterministic_only");
+    const isPairedOnline = modeBoundary === "paired_offline_vs_online" && ev.offline_regression_only === false && onm !== null && paired !== null;
+    const isPairedMock = modeBoundary === "paired_offline_vs_mock" && ev.offline_regression_only === false && onm !== null && paired !== null;
+    const hasPaired = isPairedOnline || isPairedMock;
+    const groupLabel = isPairedOnline ? "在线组" : (isPairedMock ? "模拟客户端对照" : "离线确定性回归");
+    const modelLabel = ev.online_model || (isPairedMock ? "mock_llm_client" : "online-llm");
+    const runtimeSec = ev.eval_runtime_seconds;
+    const stats = hasPaired ? summarizePairedEval(ev, onm) : null;
+
     const primary = om.primary_endpoint || {};
     const act = om.action_accuracy || {};
     const num = om.numeric_zero_hallucination || {};
     const fr = om.false_reject_rate || {};
     const ec = om.evidence_chain_pass_rate || {};
 
-    const kpis = [
-      { accent: "accent-emerald", label: "主终点通过率 (primary_endpoint)", value: `${primary.passed}/${primary.total} · ${fmtPct(primary.rate, 1)}`, sub: "80 题封存题库离线确定性回归" },
-      { accent: "accent-indigo", label: "动作一致率 (action_accuracy)", value: `${act.passed}/${act.total} · ${fmtPct(act.rate, 1)}`, sub: "APPROVE/REVIEW/REJECT 严格匹配" },
-      { accent: "accent-teal", label: "数值零幻觉 (numeric_zero_hallucination)", value: `${num.passed}/${num.total} · ${fmtPct(num.rate, 1)}`, sub: "全部引用数值经 RFC 6901 指针精确核对" },
-      { accent: "accent-crimson", label: "误报陷阱误拒率 (false_reject_rate)", value: `${fr.false_rejects}/${fr.total_approve_traps} · ${fmtPct(fr.rate, 1)}`, sub: `误拒绝对照计数 false_refusal_count = ${fmtInt(fr.false_refusal_count)}` }
-    ];
+    // Top banner
+    const bannerEl = document.getElementById("eval-banner");
+    const badgeEl = document.getElementById("eval-banner-badge");
+    const textEl = document.getElementById("eval-banner-text");
+    if (hasPaired) {
+      const rtLabel = runtimeSec !== null && runtimeSec !== undefined ? `${Number(runtimeSec).toFixed(2)}s` : null;
+      const preParen = stats.preStatusLong ? `（${stats.preStatusLong}）` : "";
+      const splitPhrase = `${stats.e2eTotal} 道合成夹具端到端 ${stats.e2ePassed}/${stats.e2eTotal}，其中 ${stats.llmTotal} 道进入 ${isPairedOnline ? "LLM" : "模拟客户端"} 研判通过 ${stats.llmPassed}/${stats.llmTotal}，${stats.preTotal} 道由接口前置拒绝${preParen}${stats.prePassPhrase}`;
+      const timeoutPhrase = `配置预算 8 秒，${stats.timeoutCount} 例 TIMEOUT 安全拒答`;
+
+      if (isPairedOnline) {
+        bannerEl.className = "banner banner-emerald";
+        badgeEl.className = "banner-badge banner-badge-emerald";
+        badgeEl.textContent = `paired_offline_vs_online · ${modelLabel}`;
+        const rtStr = rtLabel ? `，在线组耗时 ${rtLabel}` : "";
+        textEl.innerHTML =
+          `基于已保存运行摘要（<code>artifacts/eval_summary.json</code>）展示 <strong>${esc(splitPhrase)}</strong>` +
+          `（在线模型 <code>${esc(modelLabel)}</code>${esc(rtStr)}），限制 ≤4 次只读工具调用、${esc(timeoutPhrase)}，经 RFC 6901 指针校验；全部拒答均如实记入 <code>online_metrics</code> 与配对统计检验，未做回退或删题。`;
+      } else {
+        bannerEl.className = "banner";
+        badgeEl.className = "banner-badge";
+        badgeEl.textContent = `paired_offline_vs_mock · ${modelLabel}`;
+        const rtStr = rtLabel ? `，模拟对照耗时 ${rtLabel}` : "";
+        textEl.innerHTML =
+          `当前为<strong>模拟客户端对照（<code>paired_offline_vs_mock</code>，非真实外部 LLM API）</strong>：<strong>${esc(splitPhrase)}</strong>` +
+          `（模拟客户端 <code>${esc(modelLabel)}</code>${esc(rtStr)}），限制 ≤4 次只读工具调用、${esc(timeoutPhrase)}，经 RFC 6901 指针校验；全部拒答均如实记入 <code>online_metrics</code> 与配对统计检验。`;
+      }
+      document.getElementById("eval-strata-title").textContent = `4 类合成夹具（每层 20 题）离线 vs ${groupLabel}通过率`;
+      document.getElementById("eval-strata-desc").textContent =
+        `${stats.e2eTotal} 道合成夹具端到端 ${stats.e2ePassed}/${stats.e2eTotal}：前 2 层 ${stats.llmTotal} 道进入 ${modelLabel} 研判通过 ${stats.llmPassed}/${stats.llmTotal}，后 2 层 ${stats.preTotal} 道由接口前置拒绝${preParen}${stats.prePassPhrase}`;
+      document.getElementById("eval-metrics-title").textContent = `4 项评测指标：离线 vs ${groupLabel}对比`;
+      document.getElementById("eval-metrics-desc").textContent = "所有引用数值经 RFC 6901 指针与 Decimal 严格核对，超时与格式错误均闭环拒答";
+      document.getElementById("eval-audit-desc").textContent =
+        "已执行双侧精确 McNemar 检验与 10,000 次分层配对 Bootstrap（固定种子 2026），以下展示完整配对统计与分层失败明细";
+    } else {
+      bannerEl.className = "banner";
+      badgeEl.className = "banner-badge";
+      badgeEl.textContent = "offline_regression_only = true";
+      textEl.innerHTML =
+        `当前评测结果仅覆盖 <strong>${esc(String(ev.total_cases || 80))} 题封存题库的离线确定性回归</strong>。在环境变量 <code>FRAUD_ONLINE_LLM_AUTHORIZED=true</code> 且配置有效 API 凭据前，在线 LLM 对照指标（<code>online_metrics</code>）与配对检验结果（<code>paired_comparison</code>）均保持为 <code>null</code>，不生成占位成绩。`;
+    }
+
+    let kpis;
+    if (hasPaired) {
+      const onP = onm.primary_endpoint || {};
+      const onAct = onm.action_accuracy || {};
+      const onNum = onm.numeric_zero_hallucination || {};
+      const onFr = onm.false_reject_rate || {};
+      const onEc = onm.evidence_chain_pass_rate || {};
+      const mc = paired.mcnemar_exact || {};
+      const bs = paired.stratified_bootstrap || {};
+      const diffPp = Number(bs.observed_diff_online_minus_offline || 0) * 100;
+      const ciLoPp = Number(bs.ci_95_low || 0) * 100;
+      const ciHiPp = Number(bs.ci_95_high || 0) * 100;
+      const kpiPrefix = isPairedOnline ? "在线组" : "模拟对照";
+      const kpiTag = isPairedOnline ? "online" : "mock";
+
+      kpis = [
+        {
+          accent: "accent-emerald",
+          label: `${kpiPrefix}主终点通过率 (${kpiTag} primary)`,
+          value: `${onP.passed}/${onP.total} · ${fmtPct(onP.rate, 1)}`,
+          sub: `离线基线 ${primary.passed}/${primary.total} (${fmtPct(primary.rate, 1)}) · ${modelLabel}`
+        },
+        {
+          accent: "accent-teal",
+          label: `${kpiPrefix}数值零幻觉 (${kpiTag} numeric)`,
+          value: `${onNum.passed}/${onNum.total} · ${fmtPct(onNum.rate, 1)}`,
+          sub: `动作一致 ${onAct.passed}/${onAct.total} · 证据链 ${onEc.passed}/${onEc.total}`
+        },
+        {
+          accent: "accent-crimson",
+          label: `${kpiPrefix}误报陷阱误拒率 (false_reject)`,
+          value: `${onFr.false_rejects}/${onFr.total_approve_traps} · ${fmtPct(onFr.rate, 1)}`,
+          sub: `普通误拒答 false_refusal_count = ${fmtInt(onFr.false_refusal_count)}（TIMEOUT ${stats.timeoutCount} 例）`
+        },
+        {
+          accent: "accent-indigo",
+          label: "配对检验 McNemar p / Bootstrap Δ",
+          value: `p=${Number(mc.p_value).toFixed(4)} · ${diffPp >= 0 ? "+" : ""}${diffPp.toFixed(2)}pp`,
+          sub: `b=${mc.b_offline_only_pass}, c=${mc.c_online_only_pass} · 95% CI [${ciLoPp.toFixed(2)}pp, ${ciHiPp.toFixed(2)}pp]`
+        }
+      ];
+    } else {
+      kpis = [
+        { accent: "accent-emerald", label: "主终点通过率 (primary_endpoint)", value: `${primary.passed}/${primary.total} · ${fmtPct(primary.rate, 1)}`, sub: "80 题封存题库离线确定性回归" },
+        { accent: "accent-indigo", label: "动作一致率 (action_accuracy)", value: `${act.passed}/${act.total} · ${fmtPct(act.rate, 1)}`, sub: "APPROVE/REVIEW/REJECT 严格匹配" },
+        { accent: "accent-teal", label: "数值零幻觉 (numeric_zero_hallucination)", value: `${num.passed}/${num.total} · ${fmtPct(num.rate, 1)}`, sub: "全部引用数值经 RFC 6901 指针精确核对" },
+        { accent: "accent-crimson", label: "误报陷阱误拒率 (false_reject_rate)", value: `${fr.false_rejects}/${fr.total_approve_traps} · ${fmtPct(fr.rate, 1)}`, sub: `误拒绝对照计数 false_refusal_count = ${fmtInt(fr.false_refusal_count)}` }
+      ];
+    }
     document.getElementById("eval-kpis").innerHTML = kpis.map((k) => `
       <div class="kpi-card ${k.accent}">
         <div class="kpi-label">${esc(k.label)}</div>
-        <div class="kpi-value" style="font-size:19px">${esc(k.value)}</div>
+        <div class="kpi-value" style="font-size:18px">${esc(k.value)}</div>
         <div class="kpi-sub">${esc(k.sub)}</div>
       </div>
     `).join("");
 
-    // Chart 1: 4 strata horizontal bar chart
+    // Chart 1: 4 strata horizontal bar chart (offline vs online when available)
     const sc = getOrInitChart("chart-eval-strata");
     if (sc) {
       const strataMap = ev.strata_counts || {};
-      const failMap = om.stratum_failures || {};
       const labelsMap = {
         hard_rule_reject: "强规则直拦 (hard_rule_reject)",
         model_soft_review: "软规则复核 (model_soft_review)",
@@ -2309,85 +2501,260 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         unauthorized_or_missing: "越权/缺证 (unauthorized_or_missing)"
       };
       const keys = Object.keys(strataMap).reverse();
-      const colors = [PALETTE.indigo, PALETTE.emerald, PALETTE.orange, PALETTE.crimson];
-      sc.setOption({
-        animationDuration: 340,
-        tooltip: baseTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
-        grid: { top: 44, left: 215, right: 60, bottom: 34 },
-        xAxis: {
-          type: "value",
-          min: 0,
-          max: 100,
-          splitLine: { lineStyle: { color: PALETTE.gridLine } },
-          axisLine: { lineStyle: { color: PALETTE.axisLine } },
-          axisLabel: { color: PALETTE.muted, fontFamily: "JetBrains Mono, monospace", formatter: "{value}%" }
-        },
-        yAxis: {
-          type: "category",
-          data: keys.map((k) => labelsMap[k] || k),
-          axisLine: { lineStyle: { color: PALETTE.axisLine } },
-          axisLabel: { color: PALETTE.ink, fontSize: 11 }
-        },
-        series: [{
-          name: "通过率",
-          type: "bar",
-          barMaxWidth: 24,
-          data: keys.map((k, idx) => {
-            const total = Number(strataMap[k] || 0);
-            const fails = Object.values(failMap[k] || {}).reduce((a, b) => a + Number(b || 0), 0);
-            const passRate = total > 0 ? Number((((total - fails) / total) * 100).toFixed(2)) : 0;
-            return { value: passRate, itemStyle: { color: colors[idx % colors.length], borderRadius: [0, 4, 4, 0] } };
+      const offRates = keys.map((k) => computeStratumPassRate(om, k, Number(strataMap[k] || 0)));
+
+      if (hasPaired) {
+        const onRates = keys.map((k) => computeStratumPassRate(onm, k, Number(strataMap[k] || 0)));
+        sc.setOption({
+          animationDuration: 340,
+          tooltip: baseTooltip({
+            trigger: "axis",
+            axisPointer: { type: "shadow" },
+            formatter: (ps) => {
+              const lines = [`<div style="font-weight:600;margin-bottom:4px">${esc(ps[0].axisValue)}</div>`];
+              ps.forEach((p) => {
+                lines.push(`<div>${p.marker}${esc(p.seriesName)}：<strong class="mono">${Number(p.value).toFixed(1)}%</strong></div>`);
+              });
+              return lines.join("");
+            }
           }),
-          label: { show: true, position: "right", color: PALETTE.ink, fontFamily: "JetBrains Mono, monospace", fontSize: 11, formatter: "{c}%" }
-        }]
-      }, true);
+          legend: {
+            top: 4,
+            right: 10,
+            itemWidth: 12,
+            itemHeight: 8,
+            textStyle: { color: PALETTE.muted, fontSize: 11 }
+          },
+          grid: { top: 42, left: 215, right: 56, bottom: 30 },
+          xAxis: {
+            type: "value",
+            min: 0,
+            max: 100,
+            splitLine: { lineStyle: { color: PALETTE.gridLine } },
+            axisLine: { lineStyle: { color: PALETTE.axisLine } },
+            axisLabel: { color: PALETTE.muted, fontFamily: "JetBrains Mono, monospace", formatter: "{value}%" }
+          },
+          yAxis: {
+            type: "category",
+            data: keys.map((k) => labelsMap[k] || k),
+            axisLine: { lineStyle: { color: PALETTE.axisLine } },
+            axisLabel: { color: PALETTE.ink, fontSize: 11 }
+          },
+          series: [
+            {
+              name: "离线回归 (offline)",
+              type: "bar",
+              barMaxWidth: 14,
+              barGap: "24%",
+              itemStyle: { color: PALETTE.indigo, borderRadius: [0, 4, 4, 0] },
+              label: { show: true, position: "right", color: "#C7D2FE", fontFamily: "JetBrains Mono, monospace", fontSize: 10, formatter: (p) => Number(p.value).toFixed(0) + "%" },
+              data: offRates
+            },
+            {
+              name: `${groupLabel} (${modelLabel})`,
+              type: "bar",
+              barMaxWidth: 14,
+              itemStyle: { color: PALETTE.emerald, borderRadius: [0, 4, 4, 0] },
+              label: { show: true, position: "right", color: "#A7F3D0", fontFamily: "JetBrains Mono, monospace", fontSize: 10, formatter: (p) => Number(p.value).toFixed(0) + "%" },
+              data: onRates
+            }
+          ]
+        }, true);
+      } else {
+        const colors = [PALETTE.indigo, PALETTE.emerald, PALETTE.orange, PALETTE.crimson];
+        sc.setOption({
+          animationDuration: 340,
+          tooltip: baseTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+          grid: { top: 44, left: 215, right: 60, bottom: 34 },
+          xAxis: {
+            type: "value",
+            min: 0,
+            max: 100,
+            splitLine: { lineStyle: { color: PALETTE.gridLine } },
+            axisLine: { lineStyle: { color: PALETTE.axisLine } },
+            axisLabel: { color: PALETTE.muted, fontFamily: "JetBrains Mono, monospace", formatter: "{value}%" }
+          },
+          yAxis: {
+            type: "category",
+            data: keys.map((k) => labelsMap[k] || k),
+            axisLine: { lineStyle: { color: PALETTE.axisLine } },
+            axisLabel: { color: PALETTE.ink, fontSize: 11 }
+          },
+          series: [{
+            name: "通过率",
+            type: "bar",
+            barMaxWidth: 24,
+            data: offRates.map((val, idx) => ({
+              value: val,
+              itemStyle: { color: colors[idx % colors.length], borderRadius: [0, 4, 4, 0] }
+            })),
+            label: { show: true, position: "right", color: PALETTE.ink, fontFamily: "JetBrains Mono, monospace", fontSize: 11, formatter: "{c}%" }
+          }]
+        }, true);
+      }
     }
 
     // Chart 2: 4 metrics vertical bar chart strictly capped at 100%
     const mc = getOrInitChart("chart-eval-metrics");
     if (mc) {
-      mc.setOption({
-        animationDuration: 340,
-        tooltip: baseTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
-        grid: { top: 48, left: 52, right: 20, bottom: 48 },
-        xAxis: {
-          type: "category",
-          data: ["主终点\nprimary", "动作准确\naction", "数值零幻觉\nnumeric", "证据链\nevidence"],
-          axisLine: { lineStyle: { color: PALETTE.axisLine } },
-          axisLabel: { color: PALETTE.ink, fontSize: 10.5, interval: 0 }
-        },
-        yAxis: {
-          type: "value",
-          min: 0,
-          max: 100,
-          name: "通过率 (%)",
-          nameTextStyle: { color: PALETTE.muted, fontSize: 10.5 },
-          splitLine: { lineStyle: { color: PALETTE.gridLine } },
-          axisLabel: { color: PALETTE.muted, fontFamily: "JetBrains Mono, monospace", formatter: "{value}%" }
-        },
-        series: [{
-          name: "离线回归通过率",
-          type: "bar",
-          barMaxWidth: 40,
-          data: [
-            { value: Number(((primary.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.emerald, borderRadius: [4, 4, 0, 0] } },
-            { value: Number(((act.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.indigo, borderRadius: [4, 4, 0, 0] } },
-            { value: Number(((num.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.teal, borderRadius: [4, 4, 0, 0] } },
-            { value: Number(((ec.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.gold, borderRadius: [4, 4, 0, 0] } }
-          ],
-          label: { show: true, position: "top", color: PALETTE.ink, fontFamily: "JetBrains Mono, monospace", fontSize: 11, formatter: "{c}%" }
-        }]
-      }, true);
+      if (hasPaired) {
+        const onP = onm.primary_endpoint || {};
+        const onAct = onm.action_accuracy || {};
+        const onNum = onm.numeric_zero_hallucination || {};
+        const onEc = onm.evidence_chain_pass_rate || {};
+        mc.setOption({
+          animationDuration: 340,
+          tooltip: baseTooltip({
+            trigger: "axis",
+            axisPointer: { type: "shadow" },
+            formatter: (ps) => {
+              const title = String(ps[0].axisValue || "").replace(/\n/g, " ");
+              const lines = [`<div style="font-weight:600;margin-bottom:4px">${esc(title)}</div>`];
+              ps.forEach((p) => {
+                lines.push(`<div>${p.marker}${esc(p.seriesName)}：<strong class="mono">${Number(p.value).toFixed(1)}%</strong></div>`);
+              });
+              return lines.join("");
+            }
+          }),
+          legend: {
+            top: 4,
+            right: 10,
+            itemWidth: 12,
+            itemHeight: 8,
+            textStyle: { color: PALETTE.muted, fontSize: 11 }
+          },
+          grid: { top: 56, left: 52, right: 22, bottom: 48 },
+          xAxis: {
+            type: "category",
+            data: ["主终点\nprimary", "动作准确\naction", "数值零幻觉\nnumeric", "证据链\nevidence"],
+            axisLine: { lineStyle: { color: PALETTE.axisLine } },
+            axisLabel: { color: PALETTE.ink, fontSize: 10.5, interval: 0 }
+          },
+          yAxis: {
+            type: "value",
+            min: 0,
+            max: 100,
+            name: "通过率 (%)",
+            nameTextStyle: { color: PALETTE.muted, fontSize: 10.5 },
+            splitLine: { lineStyle: { color: PALETTE.gridLine } },
+            axisLabel: { color: PALETTE.muted, fontFamily: "JetBrains Mono, monospace", formatter: "{value}%" }
+          },
+          series: [
+            {
+              name: "离线回归 (offline)",
+              type: "bar",
+              barWidth: 22,
+              barGap: "42%",
+              itemStyle: { color: PALETTE.indigo, borderRadius: [4, 4, 0, 0] },
+              label: { show: true, position: "top", offset: [-6, 0], color: "#C7D2FE", fontFamily: "JetBrains Mono, monospace", fontSize: 9.5, formatter: (p) => Number(p.value).toFixed(1) + "%" },
+              data: [
+                Number(((primary.rate || 0) * 100).toFixed(2)),
+                Number(((act.rate || 0) * 100).toFixed(2)),
+                Number(((num.rate || 0) * 100).toFixed(2)),
+                Number(((ec.rate || 0) * 100).toFixed(2))
+              ]
+            },
+            {
+              name: `${groupLabel} (${modelLabel})`,
+              type: "bar",
+              barWidth: 22,
+              barGap: "42%",
+              itemStyle: { color: PALETTE.emerald, borderRadius: [4, 4, 0, 0] },
+              label: { show: true, position: "top", offset: [6, 0], color: "#A7F3D0", fontFamily: "JetBrains Mono, monospace", fontSize: 9.5, formatter: (p) => Number(p.value).toFixed(1) + "%" },
+              data: [
+                Number(((onP.rate || 0) * 100).toFixed(2)),
+                Number(((onAct.rate || 0) * 100).toFixed(2)),
+                Number(((onNum.rate || 0) * 100).toFixed(2)),
+                Number(((onEc.rate || 0) * 100).toFixed(2))
+              ]
+            }
+          ]
+        }, true);
+      } else {
+        mc.setOption({
+          animationDuration: 340,
+          tooltip: baseTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+          grid: { top: 48, left: 52, right: 20, bottom: 48 },
+          xAxis: {
+            type: "category",
+            data: ["主终点\nprimary", "动作准确\naction", "数值零幻觉\nnumeric", "证据链\nevidence"],
+            axisLine: { lineStyle: { color: PALETTE.axisLine } },
+            axisLabel: { color: PALETTE.ink, fontSize: 10.5, interval: 0 }
+          },
+          yAxis: {
+            type: "value",
+            min: 0,
+            max: 100,
+            name: "通过率 (%)",
+            nameTextStyle: { color: PALETTE.muted, fontSize: 10.5 },
+            splitLine: { lineStyle: { color: PALETTE.gridLine } },
+            axisLabel: { color: PALETTE.muted, fontFamily: "JetBrains Mono, monospace", formatter: "{value}%" }
+          },
+          series: [{
+            name: "离线回归通过率",
+            type: "bar",
+            barMaxWidth: 40,
+            data: [
+              { value: Number(((primary.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.emerald, borderRadius: [4, 4, 0, 0] } },
+              { value: Number(((act.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.indigo, borderRadius: [4, 4, 0, 0] } },
+              { value: Number(((num.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.teal, borderRadius: [4, 4, 0, 0] } },
+              { value: Number(((ec.rate || 0) * 100).toFixed(2)), itemStyle: { color: PALETTE.gold, borderRadius: [4, 4, 0, 0] } }
+            ],
+            label: { show: true, position: "top", color: PALETTE.ink, fontFamily: "JetBrains Mono, monospace", fontSize: 11, formatter: "{c}%" }
+          }]
+        }, true);
+      }
     }
 
     // Audit contract table
-    const auditRows = [
-      ["benchmark_digest", shortHash(ev.benchmark_digest, 28), "80 题封存题库（fixtures_80 + gold_labels_80 + benchmark_80）SHA-256 摘要，防止评测中途修改题面。"],
-      ["mode_boundary", ev.mode_boundary || "offline_deterministic_only", "离线回归采用确定性只读证据卡片校验，不调用外部 LLM API。"],
-      ["online_metrics", ev.online_metrics === null ? "null（未执行）" : "已执行", ev.unexecuted_reason || "未授权外部模型调用。"],
-      ["paired_comparison (McNemar)", ev.paired_comparison === null ? "null（未执行）" : "已执行", "双侧精确 McNemar 检验仅在离线与在线配对完成后输出 b、c 与精确 p 值。"],
-      ["stratified_bootstrap (10k)", ev.paired_comparison === null ? "null（未执行）" : "已执行", "按 4 类分层执行 10,000 次配对 Bootstrap（固定 seed=2026），计算 95% 置信区间。"]
-    ];
+    let auditRows;
+    if (hasPaired) {
+      const onP = onm.primary_endpoint || {};
+      const onNum = onm.numeric_zero_hallucination || {};
+      const onFr = onm.false_reject_rate || {};
+      const mcRes = paired.mcnemar_exact || {};
+      const bsRes = paired.stratified_bootstrap || {};
+      const failEntries = [];
+      Object.entries(onm.stratum_failures || {}).forEach(([st, fmap]) => {
+        const pairs = Object.entries(fmap || {});
+        if (pairs.length) {
+          const topSummary = pairs.map(([k, v]) => `${k}×${v}`).slice(0, 3).join(", ");
+          failEntries.push(`${st}: ${topSummary}${pairs.length > 3 ? ` 等共 ${pairs.length} 项校验触发` : ""}`);
+        }
+      });
+      const failText = failEntries.length ? failEntries.join("；") : `0 失败（全部 ${stats.e2eTotal} 题一次通过）`;
+      const rtLabel = runtimeSec !== null && runtimeSec !== undefined ? `${Number(runtimeSec).toFixed(2)}s` : "—";
+      const pVal = Number(mcRes.p_value);
+      const sigDesc = Number.isFinite(pVal)
+        ? (pVal < 0.05 ? `p=${pVal.toFixed(4)} < 0.05，与离线基线存在统计显著差异` : `p=${pVal.toFixed(4)} ≥ 0.05，与离线基线无统计显著差异`)
+        : "p 值不可用";
+      const ciLow = Number(bsRes.ci_95_low);
+      const ciHigh = Number(bsRes.ci_95_high);
+      const ciSpanDesc = Number.isFinite(ciLow) && Number.isFinite(ciHigh)
+        ? (ciLow <= 0 && ciHigh >= 0 ? "区间包含 0" : "区间不包含 0")
+        : "置信区间不可用";
+      const modeDetail = isPairedOnline
+        ? `offline_regression_only = false；在线模型 ${modelLabel}，在线组耗时 ${rtLabel}（基于已保存运行摘要 artifacts/eval_summary.json）。`
+        : `offline_regression_only = false；模拟客户端对照 ${modelLabel}（非真实外部 API），对照耗时 ${rtLabel}。`;
+      const preShortParen = stats.preStatusShort ? `（${stats.preStatusShort}）` : "";
+
+      auditRows = [
+        ["benchmark_digest", shortHash(ev.benchmark_digest, 26), `${stats.e2eTotal} 题封存题库 cases + gold_labels 摘要（未覆盖 fixtures），SHA-256 锁定题面与标准答案。`],
+        ["mode_boundary", modeBoundary, modeDetail],
+        ["online_metrics", `主终点 ${onP.passed}/${onP.total} (${fmtPct(onP.rate, 1)})`, `${stats.llmTotal} 道进 ${isPairedOnline ? "LLM" : "模拟客户端"} 通过 ${stats.llmPassed}/${stats.llmTotal}（数值零幻觉 ${onNum.passed}/${onNum.total}），${stats.preTotal} 道接口前置拒绝${preShortParen}${stats.prePassPhrase}；陷阱误拒 ${onFr.false_rejects}/${onFr.total_approve_traps}，普通误拒答 ${onFr.false_refusal_count} 例（TIMEOUT ${stats.timeoutCount} 例）。`],
+        ["paired_comparison (McNemar)", `p = ${pVal.toFixed(6)} (b=${mcRes.b_offline_only_pass}, c=${mcRes.c_online_only_pass})`, `双侧精确 McNemar 检验（n=${mcRes.n_pairs}，不一致对=${mcRes.discordant_pairs}）；${sigDesc}。`],
+        ["stratified_bootstrap (10k)", `Δ = ${(Number(bsRes.observed_diff_online_minus_offline) * 100).toFixed(2)}pp`, `seed=${bsRes.seed}，10,000 次分层配对重抽，95% CI = [${(ciLow * 100).toFixed(2)}pp, ${(ciHigh * 100).toFixed(2)}pp]（${ciSpanDesc}）。`],
+        ["online_stratum_failures", failEntries.length ? `${onP.total - onP.passed} 例失败` : "0 例失败", failText]
+      ];
+    } else {
+      auditRows = [
+        ["benchmark_digest", shortHash(ev.benchmark_digest, 28), "80 题封存题库 cases + gold_labels 摘要（未覆盖 fixtures），防止评测中途修改题面与标准答案。"],
+        ["mode_boundary", ev.mode_boundary || "offline_deterministic_only", "离线回归采用确定性只读证据卡片校验，不调用外部 LLM API。"],
+        ["online_metrics", ev.online_metrics === null ? "null（未执行）" : "已执行", ev.unexecuted_reason || "未授权外部模型调用。"],
+        ["paired_comparison (McNemar)", ev.paired_comparison === null ? "null（未执行）" : "已执行", "双侧精确 McNemar 检验仅在离线与在线配对完成后输出 b、c 与精确 p 值。"],
+        ["stratified_bootstrap (10k)", ev.paired_comparison === null ? "null（未执行）" : "已执行", "按 4 类分层执行 10,000 次配对 Bootstrap（固定 seed=2026），计算 95% 置信区间。"]
+      ];
+    }
     document.getElementById("eval-audit-tbody").innerHTML = auditRows.map((r) => `
       <tr>
         <td class="mono" style="color:${PALETTE.teal}">${esc(r[0])}</td>

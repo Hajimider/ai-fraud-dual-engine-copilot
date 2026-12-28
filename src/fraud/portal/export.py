@@ -337,6 +337,8 @@ def export_portal_snapshot(
             "strata_counts": ai_eval_report["strata_counts"],
             "mode_boundary": ai_eval_report["mode_boundary"],
             "offline_regression_only": ai_eval_report["offline_regression_only"],
+            "online_model": ai_eval_report.get("online_model"),
+            "eval_runtime_seconds": ai_eval_report.get("eval_runtime_seconds"),
             "offline_metrics": ai_eval_report["offline_metrics"],
             "online_metrics": ai_eval_report["online_metrics"],
             "paired_comparison": ai_eval_report["paired_comparison"],

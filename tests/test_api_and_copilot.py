@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
+import pytest
 from fastapi.testclient import TestClient
 
 from fraud.api.app import create_app
 from fraud.config import Settings
+from fraud.copilot import engine as copilot_engine
+from fraud.copilot.engine import CopilotOrchestrator
 from fraud.copilot.tools import CaseEvidenceToolset
 from fraud.copilot.verifier import (
     CaseInvestigationCard,
@@ -366,3 +372,134 @@ def test_copilot_auth_403_404_409_and_rfc6901_tamper_defenses(
         frozen_responses=frozen,
     )
     assert not v6.ok and v6.failure_reason == "UNIT_MISMATCH"
+
+
+def test_online_copilot_strict_8s_deadline_rejects_8200ms_response(
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Simulated 8200 ms LLM response must be rejected with TIMEOUT even if payload is valid."""
+    case_record = {
+        "trace_id": "trc-deadline-01",
+        "action": "REVIEW",
+        "evidence_digest": "dig-deadline-01",
+        "feature_asof": 2_000_000,
+        "evidence_snapshot": {
+            "decision": {
+                "trace_id": "trc-deadline-01",
+                "action": "REVIEW",
+                "risk_score": 0.65,
+                "calibrated_pd": 0.42,
+                "q_score": 0.47,
+                "tau": 0.30,
+                "transaction_amt": 680.0,
+                "policy_version": "pol-test",
+                "bundle_version": "bnd-test",
+                "feature_asof": 2_000_000,
+                "evidence_digest": "dig-deadline-01",
+            },
+            "rules": {
+                "hard_hits_count": 0,
+                "soft_hits_count": 1,
+                "rules_hit": ["R09"],
+                "triggered_details": [],
+                "policy_version": "pol-test",
+                "evidence_digest": "dig-deadline-01",
+            },
+            "features": {
+                "transaction_amt": 680.0,
+                "feature_asof": 2_000_000,
+                "card": {"missing": False, "n1": 2, "sum1": 680.0, "n7": 2, "sum7": 680.0, "z7": 1.0, "z7_valid": True, "mature_n": 10, "mature_rate": 0.1},
+                "email": {"missing": False, "n1": 1, "sum1": 680.0, "n7": 1, "sum7": 680.0, "z7": 0.0, "z7_valid": False, "mature_n": 10, "mature_rate": 0.05},
+                "device": {"missing": True, "n1": 0, "sum1": 0.0, "n7": 0, "sum7": 0.0, "z7": 0.0, "z7_valid": False, "mature_n": 0, "mature_rate": 0.03},
+                "addr": {"missing": False, "n1": 1, "sum1": 680.0, "n7": 1, "sum7": 680.0, "z7": 0.0, "z7_valid": False, "mature_n": 10, "mature_rate": 0.04},
+                "evidence_digest": "dig-deadline-01",
+            },
+            "contributions": {
+                "base_value": -3.0,
+                "shap_top3": [
+                    {"feature": "card_mature_rate", "contribution": 1.85, "feature_value": 0.1, "direction": "increases_risk", "unit": "log_odds"}
+                ],
+                "unit": "log_odds",
+                "evidence_digest": "dig-deadline-01",
+            },
+        },
+    }
+
+    now = {"t": 100.0}
+    observed_timeouts: list[float] = []
+
+    monkeypatch.setattr(copilot_engine.time, "monotonic", lambda: now["t"])
+
+    class _SlowCompletions:
+        def create(self, **kwargs):
+            observed_timeouts.append(float(kwargs["timeout"]))
+            tool_msgs = [m for m in kwargs["messages"] if m.get("role") == "tool"]
+            if not tool_msgs:
+                # First round takes 7.9s -> remaining for next round must be 0.1s (NOT clamped to 0.5s)
+                now["t"] += 7.9
+                tcalls = [
+                    SimpleNamespace(
+                        id="call_0",
+                        function=SimpleNamespace(name="get_decision", arguments="{}"),
+                    )
+                ]
+                return SimpleNamespace(
+                    id="req-slow-1",
+                    model="slow-model",
+                    choices=[SimpleNamespace(message=SimpleNamespace(content="", tool_calls=tcalls))],
+                )
+            # Second round pushes total elapsed time to 8.2s (8200 ms) while returning a valid card
+            now["t"] += 0.3
+            valid_card = {
+                "trace_id": "trc-deadline-01",
+                "status": "SUPPORTED",
+                "action": "REVIEW",
+                "findings": [
+                    {"template_id": "MODEL_RISK_SCORE", "key": "calibrated_pd", "evidence_refs": [0]}
+                ],
+                "evidence": [
+                    {
+                        "tool": "get_decision",
+                        "pointer": "/decision/calibrated_pd",
+                        "value": 0.42,
+                        "unit": "probability",
+                    }
+                ],
+                "next_step": "verify_amount",
+                "refusal_reason": None,
+                "rendered_summary": "",
+                "evidence_digest": "dig-deadline-01",
+            }
+            return SimpleNamespace(
+                id="req-slow-2",
+                model="slow-model",
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            content=json.dumps(valid_card, ensure_ascii=False),
+                            tool_calls=None,
+                        )
+                    )
+                ],
+            )
+
+    slow_client = SimpleNamespace(chat=SimpleNamespace(completions=_SlowCompletions()))
+    orch = CopilotOrchestrator(test_settings)
+    ver, meta = orch.investigate(
+        case_record=case_record,
+        question="Explain why this case was reviewed",
+        mode="online",
+        llm_client=slow_client,
+    )
+
+    assert len(observed_timeouts) == 2
+    assert observed_timeouts[0] == pytest.approx(8.0, abs=1e-6)
+    assert observed_timeouts[1] == pytest.approx(0.1, abs=1e-6)
+    assert ver.ok is False
+    assert ver.failure_reason == "TIMEOUT"
+    assert ver.card.status == "REFUSED"
+    assert ver.card.refusal_reason == "TIMEOUT"
+    assert meta["invoked_llm"] is True
+    assert meta["response_model"] == "slow-model"
+    assert isinstance(meta["request_id_digest"], str) and len(meta["request_id_digest"]) == 64
