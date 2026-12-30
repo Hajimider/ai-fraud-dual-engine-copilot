@@ -27,6 +27,8 @@ artifacts/demo/
 artifacts/full/
 !artifacts/portal_snapshot.json
 !artifacts/eval_summary.json
+!artifacts/policy_cost_capacity_sensitivity.csv
+!artifacts/review_queue_and_error_cases_sample.csv
 
 # OS / IDE
 .DS_Store
